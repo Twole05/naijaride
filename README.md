@@ -1,2 +1,2 @@
 # naijaride
-a mobile application for booking interstate trips across nigeria
+a mobile application for booking inter-state trips across nigeria
