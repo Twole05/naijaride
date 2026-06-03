@@ -1,0 +1,79 @@
+version: '3.9'
+
+services:
+  api:
+    build: .
+    container_name: naijride_api
+    ports:
+      - '3000:3000'
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://naijride:naijride@postgres:5432/naijride
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - naijride_net
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: naijride_postgres
+    environment:
+      POSTGRES_USER: naijride
+      POSTGRES_PASSWORD: naijride
+      POSTGRES_DB: naijride
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - '5432:5432'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U naijride']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - naijride_net
+
+  redis:
+    image: redis:7-alpine
+    container_name: naijride_redis
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    ports:
+      - '6379:6379'
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - naijride_net
+
+  # Optional: pgAdmin for DB GUI in dev
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: naijride_pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@naijride.ng
+      PGADMIN_DEFAULT_PASSWORD: admin
+    ports:
+      - '5050:80'
+    depends_on:
+      - postgres
+    profiles:
+      - tools
+    networks:
+      - naijride_net
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  naijride_net:
+    driver: bridge
