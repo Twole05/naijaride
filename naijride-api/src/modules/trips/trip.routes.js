@@ -10,6 +10,8 @@ router.get('/:id', ctrl.getTrip);
 // Operator only
 router.post('/', protect, requireOperator, ctrl.createTrip);
 router.patch('/:id/status', protect, requireOperator, ctrl.updateStatus);
+router.patch('/:id', protect, requireOperator, ctrl.updateTrip);
+router.delete('/:id', protect, requireOperator, ctrl.deleteTrip);
 router.get('/', protect, requireOperator, ctrl.myTrips);
 
 module.exports = router;

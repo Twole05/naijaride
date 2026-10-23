@@ -32,6 +32,22 @@ async function updateStatus(req, res, next) {
   } catch (err) { next(err); }
 }
 
+async function updateTrip(req, res, next) {
+  try {
+    const operator = await require('../operators/operator.service').getByUserId(req.user.id);
+    const trip = await tripService.updateTrip(req.params.id, operator.id, req.body);
+    success(res, trip, 'Trip updated');
+  } catch (err) { next(err); }
+}
+
+async function deleteTrip(req, res, next) {
+  try {
+    const operator = await require('../operators/operator.service').getByUserId(req.user.id);
+    await tripService.deleteTrip(req.params.id, operator.id);
+    success(res, null, 'Trip deleted');
+  } catch (err) { next(err); }
+}
+
 async function myTrips(req, res, next) {
   try {
     const operator = await require('../operators/operator.service').getByUserId(req.user.id);
@@ -41,4 +57,4 @@ async function myTrips(req, res, next) {
   } catch (err) { next(err); }
 }
 
-module.exports = { search, getTrip, createTrip, updateStatus, myTrips };
+module.exports = { search, getTrip, createTrip, updateStatus, updateTrip, deleteTrip, myTrips };

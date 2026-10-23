@@ -8,7 +8,7 @@ services:
       - '3000:3000'
     env_file: .env
     environment:
-      DATABASE_URL: postgresql://naijride:naijride@postgres:5432/naijride
+      DATABASE_URL: postgresql://naijride:${DB_PASSWORD:?Set DB_PASSWORD before starting the stack}@postgres:5432/naijride
       REDIS_URL: redis://redis:6379
     depends_on:
       postgres:
@@ -24,7 +24,7 @@ services:
     container_name: naijride_postgres
     environment:
       POSTGRES_USER: naijride
-      POSTGRES_PASSWORD: naijride
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD before starting the stack}
       POSTGRES_DB: naijride
     volumes:
       - postgres_data:/var/lib/postgresql/data

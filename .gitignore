@@ -1,0 +1,51 @@
+# Public repository allowlist
+/*
+!/naijride-api/
+!/naijride-mobile/
+!/naijride-passenger/
+!/.gitignore
+!/README.md
+!/LICENSE
+
+# Exclude deployment configuration that has not been verified for public use
+/naijride-api/.dockerignore
+/naijride-api/.github/
+/naijride-api/aws/
+/naijride-api/nginx/
+/naijride-api/API_PATCH.md
+/naijride-api/Dockerfile
+/naijride-api/SECURITY_DEPLOYMENT.md
+/naijride-api/docker-compose.yml
+/naijride-api/README.md
+/naijride-api/prisma/SCHEMA_ADDITIONS.md
+
+# Dependencies and generated output
+**/node_modules/
+**/.next/
+**/dist/
+**/build/
+**/.expo/
+**/coverage/
+**/.nyc_output/
+**/*.log
+.run-logs/
+
+# Local configuration and credentials
+**/.env
+**/.env.*
+!**/.env.example
+**/secrets/
+**/certs/
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/*.mobileprovision
+**/*.jks
+**/*.keystore
+
+# Local/editor/OS files
+.DS_Store
+Thumbs.db
+.vscode/
+.agents/

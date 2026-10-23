@@ -15,6 +15,7 @@ enum UserRole {
   OPERATOR
   DRIVER
   ADMIN
+  SUPPORT
 }
 
 enum BookingStatus {
@@ -46,26 +47,58 @@ enum BusStatus {
   RETIRED
 }
 
+enum ComplaintStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum ComplaintPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum RidePlanType {
+  PUBLIC_TRANSPORT
+  PRIVATE_CAR
+  PRIVATE_CAR_WITH_HOTEL
+}
+
+enum HotelAmenity {
+  WiFi
+  AC
+  TV
+  PARKING
+  POOL
+  RESTAURANT
+  GYM
+  LAUNDRY
+  ROOM_SERVICE
+}
+
 // ─── USERS ────────────────────────────────────────────────────────────────────
 
 model User {
-  id          String   @id @default(uuid())
-  phone       String   @unique
-  email       String?  @unique
-  firstName   String
-  lastName    String
-  role        UserRole @default(PASSENGER)
+  id           String   @id @default(uuid())
+  phone        String   @unique
+  email        String?  @unique
+  firstName    String
+  lastName     String
+  role         UserRole @default(PASSENGER)
   passwordHash String?
-  isVerified  Boolean  @default(false)
-  isActive    Boolean  @default(true)
-  fcmToken    String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  isVerified   Boolean  @default(false)
+  isActive     Boolean  @default(true)
+  fcmToken     String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
-  bookings    Booking[]
-  operator    Operator?
-  driver      Driver?
-  otpCodes    OtpCode[]
+  bookings Booking[]
+  operator Operator?
+  driver   Driver?
+  otpCodes OtpCode[]
 
   @@map("users")
 }
@@ -78,7 +111,7 @@ model OtpCode {
   used      Boolean  @default(false)
   createdAt DateTime @default(now())
 
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("otp_codes")
 }
@@ -86,22 +119,22 @@ model OtpCode {
 // ─── OPERATORS ────────────────────────────────────────────────────────────────
 
 model Operator {
-  id             String   @id @default(uuid())
-  userId         String   @unique
-  companyName    String
-  rcNumber       String   @unique  // CAC registration
-  address        String
-  logoUrl        String?
-  isVerified     Boolean  @default(false)
-  bankCode       String?
-  bankAccount    String?
+  id                 String   @id @default(uuid())
+  userId             String   @unique
+  companyName        String
+  rcNumber           String   @unique // CAC registration
+  address            String
+  logoUrl            String?
+  isVerified         Boolean  @default(false)
+  bankCode           String?
+  bankAccount        String?
   paystackSubaccount String?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 
-  user           User     @relation(fields: [userId], references: [id])
-  buses          Bus[]
-  trips          Trip[]
+  user  User   @relation(fields: [userId], references: [id])
+  buses Bus[]
+  trips Trip[]
 
   @@map("operators")
 }
@@ -109,18 +142,18 @@ model Operator {
 // ─── FLEET ────────────────────────────────────────────────────────────────────
 
 model Bus {
-  id           String    @id @default(uuid())
-  operatorId   String
-  plateNumber  String    @unique
-  model        String
-  capacity     Int
-  amenities    String[]  // e.g. ["AC", "WiFi", "Toilet"]
-  status       BusStatus @default(ACTIVE)
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  id          String    @id @default(uuid())
+  operatorId  String
+  plateNumber String    @unique
+  model       String
+  capacity    Int
+  amenities   String[] // e.g. ["AC", "WiFi", "Toilet"]
+  status      BusStatus @default(ACTIVE)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 
-  operator     Operator  @relation(fields: [operatorId], references: [id])
-  trips        Trip[]
+  operator Operator @relation(fields: [operatorId], references: [id])
+  trips    Trip[]
 
   @@map("buses")
 }
@@ -133,8 +166,8 @@ model Driver {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  user        User     @relation(fields: [userId], references: [id])
-  trips       Trip[]
+  user  User   @relation(fields: [userId], references: [id])
+  trips Trip[]
 
   @@map("drivers")
 }
@@ -142,16 +175,16 @@ model Driver {
 // ─── ROUTES ───────────────────────────────────────────────────────────────────
 
 model City {
-  id        String   @id @default(uuid())
-  name      String   @unique
-  state     String
-  lat       Float
-  lng       Float
-  isActive  Boolean  @default(true)
+  id       String  @id @default(uuid())
+  name     String  @unique
+  state    String
+  lat      Float
+  lng      Float
+  isActive Boolean @default(true)
 
-  fromRoutes Route[]  @relation("FromCity")
-  toRoutes   Route[]  @relation("ToCity")
-  fromStops  Stop[]   @relation("StopCity")
+  fromRoutes Route[] @relation("FromCity")
+  toRoutes   Route[] @relation("ToCity")
+  fromStops  Stop[]  @relation("StopCity")
 
   @@map("cities")
 }
@@ -165,24 +198,24 @@ model Route {
   isActive     Boolean  @default(true)
   createdAt    DateTime @default(now())
 
-  fromCity     City     @relation("FromCity", fields: [fromCityId], references: [id])
-  toCity       City     @relation("ToCity", fields: [toCityId], references: [id])
-  stops        Stop[]
-  trips        Trip[]
+  fromCity City   @relation("FromCity", fields: [fromCityId], references: [id])
+  toCity   City   @relation("ToCity", fields: [toCityId], references: [id])
+  stops    Stop[]
+  trips    Trip[]
 
   @@unique([fromCityId, toCityId])
   @@map("routes")
 }
 
 model Stop {
-  id         String   @id @default(uuid())
+  id         String @id @default(uuid())
   routeId    String
   cityId     String
   order      Int
-  offsetMins Int      // minutes from departure
+  offsetMins Int // minutes from departure
 
-  route      Route    @relation(fields: [routeId], references: [id])
-  city       City     @relation("StopCity", fields: [cityId], references: [id])
+  route Route @relation(fields: [routeId], references: [id])
+  city  City  @relation("StopCity", fields: [cityId], references: [id])
 
   @@map("stops")
 }
@@ -195,21 +228,23 @@ model Trip {
   operatorId    String
   busId         String
   driverId      String?
+  ridePlanId    String? // Link to ride plan
   departureTime DateTime
   arrivalTime   DateTime
-  priceKobo     Int        // price in kobo (NGN * 100)
+  priceKobo     Int // price in kobo (NGN * 100)
   seatsTotal    Int
   seatsBooked   Int        @default(0)
   status        TripStatus @default(SCHEDULED)
   createdAt     DateTime   @default(now())
   updatedAt     DateTime   @updatedAt
 
-  route         Route      @relation(fields: [routeId], references: [id])
-  operator      Operator   @relation(fields: [operatorId], references: [id])
-  bus           Bus        @relation(fields: [busId], references: [id])
-  driver        Driver?    @relation(fields: [driverId], references: [id])
-  bookings      Booking[]
-  tracking      TripTracking[]
+  route    Route          @relation(fields: [routeId], references: [id])
+  operator Operator       @relation(fields: [operatorId], references: [id])
+  bus      Bus            @relation(fields: [busId], references: [id])
+  driver   Driver?        @relation(fields: [driverId], references: [id])
+  ridePlan RidePlan?      @relation(fields: [ridePlanId], references: [id])
+  bookings Booking[]
+  tracking TripTracking[]
 
   @@map("trips")
 }
@@ -217,22 +252,43 @@ model Trip {
 // ─── BOOKINGS ─────────────────────────────────────────────────────────────────
 
 model Booking {
-  id            String        @id @default(uuid())
-  userId        String
-  tripId        String
-  seatNumbers   Int[]
-  totalKobo     Int
-  status        BookingStatus @default(PENDING)
-  reference     String        @unique @default(uuid())
-  expiresAt     DateTime      // seat lock expiry
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  id             String        @id @default(uuid())
+  userId         String
+  tripId         String
+  seatNumbers    Int[]
+  totalKobo      Int
+  status         BookingStatus @default(PENDING)
+  reference      String        @unique @default(uuid())
+  hotelBookingId String? // Optional hotel booking
+  expiresAt      DateTime // seat lock expiry
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
 
-  user          User          @relation(fields: [userId], references: [id])
-  trip          Trip          @relation(fields: [tripId], references: [id])
+  user          User           @relation(fields: [userId], references: [id])
+  trip          Trip           @relation(fields: [tripId], references: [id])
+  hotelBooking  HotelBooking?  @relation(fields: [hotelBookingId], references: [id])
   payment       Payment?
+  complaints    Complaint[]
 
   @@map("bookings")
+}
+
+model Complaint {
+  id          String            @id @default(uuid())
+  bookingId   String
+  category    String
+  description String
+  priority    ComplaintPriority @default(MEDIUM)
+  status      ComplaintStatus   @default(OPEN)
+  resolution  String?
+  agentNote   String?
+  resolvedAt  DateTime?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  booking Booking @relation(fields: [bookingId], references: [id])
+
+  @@map("complaints")
 }
 
 // ─── PAYMENTS ─────────────────────────────────────────────────────────────────
@@ -243,12 +299,12 @@ model Payment {
   paystackReference String        @unique
   amountKobo        Int
   status            PaymentStatus @default(PENDING)
-  channel           String?       // card, bank_transfer, ussd
+  channel           String? // card, bank_transfer, ussd
   paidAt            DateTime?
   createdAt         DateTime      @default(now())
   updatedAt         DateTime      @updatedAt
 
-  booking           Booking       @relation(fields: [bookingId], references: [id])
+  booking Booking @relation(fields: [bookingId], references: [id])
 
   @@map("payments")
 }
@@ -264,7 +320,76 @@ model TripTracking {
   heading   Float?
   timestamp DateTime @default(now())
 
-  trip      Trip     @relation(fields: [tripId], references: [id])
+  trip Trip @relation(fields: [tripId], references: [id])
 
   @@map("trip_tracking")
+}
+
+// ─── RIDE PLANS ───────────────────────────────────────────────────────────────
+
+model RidePlan {
+  id          String        @id @default(uuid())
+  name        String
+  description String
+  type        RidePlanType
+  priceKobo   Int? // additional price for this plan (0 for public transport)
+  maxPassengers Int
+  amenities   String[]
+  imageUrl    String?
+  isActive    Boolean       @default(true)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  trips Trip[]
+
+  @@unique([name, type])
+  @@map("ride_plans")
+}
+
+// ─── HOTELS ───────────────────────────────────────────────────────────────────
+
+model Hotel {
+  id            String   @id @default(uuid())
+  name          String
+  state         String
+  city          String
+  address       String
+  description   String?
+  imageUrl      String?
+  pricePerNightKobo Int // Price per night in kobo
+  rating        Float   @default(0.0)
+  amenities     String[]
+  roomsAvailable Int
+  phone         String?
+  email         String?
+  website       String?
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  hotelBookings HotelBooking[]
+
+  @@index([state])
+  @@index([city])
+  @@index([isActive])
+  @@map("hotels")
+}
+
+model HotelBooking {
+  id               String   @id @default(uuid())
+  hotelId          String
+  checkInDate      DateTime
+  checkOutDate     DateTime
+  numberOfNights   Int
+  numberOfRooms    Int
+  totalKobo        Int
+  specialRequests  String?
+  status           String   @default("CONFIRMED") // CONFIRMED, CANCELLED, COMPLETED
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  hotel     Hotel     @relation(fields: [hotelId], references: [id])
+  bookings  Booking[]
+
+  @@map("hotel_bookings")
 }

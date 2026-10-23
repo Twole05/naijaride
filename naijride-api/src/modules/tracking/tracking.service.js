@@ -2,6 +2,7 @@
 const { prisma } = require('../../config/database');
 const { setEx, get } = require('../../config/redis');
 const { AppError } = require('../../middleware/error.middleware');
+const logger = require('../../config/logger');
 
 const LOCATION_TTL = 30; // seconds — if no update in 30s, last known location used
 
@@ -25,7 +26,10 @@ async function updateLocation(tripId, driverUserId, { lat, lng, speedKph, headin
   // Persist to DB (async, fire-and-forget for performance)
   prisma.tripTracking.create({
     data: { tripId, lat, lng, speedKph, heading },
-  }).catch(() => {}); // Don't block on DB write
+  }).catch((err) => {
+    // Log error but don't block the request
+    logger.error('Failed to persist trip tracking data', { tripId, error: err.message });
+  });
 
   return location;
 }

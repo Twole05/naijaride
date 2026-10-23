@@ -7,32 +7,54 @@ const SEAT_LOCK_TTL = parseInt(process.env.SEAT_LOCK_TTL) || 600; // 10 min
 
 async function createBooking(userId, { tripId, seatNumbers }) {
   if (!seatNumbers?.length) throw new AppError('Select at least one seat', 400);
+  const requestedSeats = [...new Set(seatNumbers.map(Number))];
+
+  if (requestedSeats.length !== seatNumbers.length) {
+    throw new AppError('Duplicate seats selected', 400);
+  }
 
   const trip = await prisma.trip.findUnique({ where: { id: tripId } });
   if (!trip) throw new AppError('Trip not found', 404);
   if (trip.status === 'CANCELLED') throw new AppError('This trip has been cancelled', 400);
-  if (trip.seatsBooked + seatNumbers.length > trip.seatsTotal) {
+  if (trip.seatsBooked + requestedSeats.length > trip.seatsTotal) {
     throw new AppError('Not enough seats available', 400);
   }
 
   // Validate seat numbers
-  seatNumbers.forEach((s) => {
+  requestedSeats.forEach((s) => {
+    if (!Number.isInteger(s)) throw new AppError('Seat numbers must be whole numbers', 400);
     if (s < 1 || s > trip.seatsTotal) throw new AppError(`Seat ${s} does not exist on this bus`, 400);
   });
+
+  const conflictingBooking = await prisma.booking.findFirst({
+    where: {
+      tripId,
+      seatNumbers: { hasSome: requestedSeats },
+      OR: [
+        { status: 'CONFIRMED' },
+        { status: 'PENDING', expiresAt: { gt: new Date() } },
+      ],
+    },
+    select: { id: true },
+  });
+
+  if (conflictingBooking) {
+    throw new AppError('One or more seats are already taken. Please choose different seats.', 409);
+  }
 
   // Lock seats in Redis atomically
   const booking = await prisma.booking.create({
     data: {
       userId,
       tripId,
-      seatNumbers,
-      totalKobo: trip.priceKobo * seatNumbers.length,
+      seatNumbers: requestedSeats,
+      totalKobo: trip.priceKobo * requestedSeats.length,
       status: 'PENDING',
       expiresAt: new Date(Date.now() + SEAT_LOCK_TTL * 1000),
     },
   });
 
-  const locked = await lockSeats(tripId, seatNumbers, booking.id, SEAT_LOCK_TTL);
+  const locked = await lockSeats(tripId, requestedSeats, booking.id, SEAT_LOCK_TTL);
   if (!locked) {
     await prisma.booking.update({ where: { id: booking.id }, data: { status: 'EXPIRED' } });
     throw new AppError('One or more seats are already taken. Please choose different seats.', 409);
@@ -61,6 +83,21 @@ async function confirmBooking(bookingId) {
     throw new AppError('Booking has expired. Please start over.', 410);
   }
 
+  const conflictingBooking = await prisma.booking.findFirst({
+    where: {
+      id: { not: bookingId },
+      tripId: booking.tripId,
+      status: 'CONFIRMED',
+      seatNumbers: { hasSome: booking.seatNumbers },
+    },
+    select: { id: true },
+  });
+
+  if (conflictingBooking) {
+    await expireBooking(bookingId);
+    throw new AppError('One or more seats are already taken. Please choose different seats.', 409);
+  }
+
   const [confirmed] = await prisma.$transaction([
     prisma.booking.update({ where: { id: bookingId }, data: { status: 'CONFIRMED' } }),
     prisma.trip.update({
@@ -68,6 +105,8 @@ async function confirmBooking(bookingId) {
       data: { seatsBooked: { increment: booking.seatNumbers.length } },
     }),
   ]);
+
+  await releaseSeats(booking.tripId, booking.seatNumbers);
 
   return confirmed;
 }

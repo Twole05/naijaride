@@ -1,5 +1,4 @@
 // src/modules/auth/auth.service.js
-const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const { prisma } = require('../../config/database');
 const { setEx, get, del } = require('../../config/redis');

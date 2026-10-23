@@ -88,10 +88,10 @@ async function main() {
   // Demo operator
   console.log('→ Creating demo operator...');
   const demoUser = await prisma.user.upsert({
-    where: { phone: '+2348000000001' },
+    where: { phone: '+2340000000000' },
     update: {},
     create: {
-      phone: '+2348000000001',
+      phone: '+2340000000000',
       firstName: 'Demo',
       lastName: 'Operator',
       role: 'OPERATOR',
@@ -104,20 +104,20 @@ async function main() {
     update: {},
     create: {
       userId: demoUser.id,
-      companyName: 'ABC Transport',
-      rcNumber: 'RC123456',
-      address: '12 Apapa Road, Lagos',
+      companyName: 'Demo Transport',
+      rcNumber: 'RC-DEMO-0000',
+      address: '1 Demo Road, Lagos',
       isVerified: true,
     },
   });
 
   // Demo bus
   const demoBus = await prisma.bus.upsert({
-    where: { plateNumber: 'LSD-001-AA' },
+    where: { plateNumber: 'DEMO-000' },
     update: {},
     create: {
       operatorId: demoOperator.id,
-      plateNumber: 'LSD-001-AA',
+      plateNumber: 'DEMO-000',
       model: 'Toyota Coaster',
       capacity: 30,
       amenities: ['AC', 'WiFi'],
@@ -158,7 +158,7 @@ async function main() {
   console.log('✅ Seed complete!');
   console.log(`   ${cities.length} cities`);
   console.log(`   ${routes.length * 2} routes (bidirectional)`);
-  console.log(`   1 demo operator (ABC Transport)`);
+  console.log(`   1 demo operator (Demo Transport)`);
   console.log(`   7 demo trips (Lagos → Abuja)`);
 }
 

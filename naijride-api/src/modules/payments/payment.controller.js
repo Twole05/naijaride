@@ -19,7 +19,9 @@ async function verify(req, res, next) {
 async function webhook(req, res, next) {
   try {
     const signature = req.headers['x-paystack-signature'];
-    await paymentService.handleWebhook(req.body, signature);
+    // req.body is a Buffer when express.raw() is used for this route
+    const rawBody = Buffer.isBuffer(req.body) ? req.body.toString('utf-8') : JSON.stringify(req.body);
+    await paymentService.handleWebhook(rawBody, signature);
     res.sendStatus(200);
   } catch (err) { next(err); }
 }
